@@ -33,7 +33,7 @@ $checks = @(
         Name      = 'West Texas Economic Report'
         Url       = 'https://awsalter.github.io/west-texas-economic-report/'
         Pattern   = 'Last updated:\s*([A-Z][a-z]+ \d{1,2}, \d{4})'
-        MaxAgeDays= 21
+        MaxAgeDays= 10
     },
     @{
         Name      = 'Texas Trends'
