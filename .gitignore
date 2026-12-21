@@ -14,3 +14,7 @@ scratch/
 
 # local weekly auto-update task log
 auto_update.log
+
+# local auto-update heartbeat + watchdog log (machine-local, not published)
+auto_update_status.json
+check_dashboards.log
