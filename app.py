@@ -106,6 +106,9 @@ st.markdown(f"""
     .kpi-delta.negative {{
         color: {SCARLET};
     }}
+    .kpi-delta.muted {{
+        color: #8A8A8A;
+    }}
     /* Secondary KPI row (real GDP, unemployment, net migration) — typography
        matches the primary row; only the separator distinguishes them. */
     .kpi-row.secondary {{
@@ -353,10 +356,14 @@ def _secondary_row_html(secondary: dict) -> str:
     # so rising = red (bad), falling = green (good) — lower-is-better.
     if unr:
         unr_value = f"{unr['rate']:.1f}%"
-        delta = unr["yoy_delta_pp"]
-        unr_arrow = "&#9650;" if delta >= 0 else "&#9660;"  # rate up = ▲, rate down = ▼
-        unr_class = "negative" if delta >= 0 else "positive"  # up = red (bad), down = green (good)
-        unr_delta = f'<div class="kpi-delta {unr_class}">{unr_arrow} {abs(delta):.1f}pp YoY</div>'
+        delta = unr.get("yoy_delta_pp")
+        if delta is None:
+            # Year-ago month missing from the source (see latest_unrate_with_yoy).
+            unr_delta = '<div class="kpi-delta muted">YoY n/a</div>'
+        else:
+            unr_arrow = "&#9650;" if delta >= 0 else "&#9660;"  # rate up = ▲, rate down = ▼
+            unr_class = "negative" if delta >= 0 else "positive"  # up = red (bad), down = green (good)
+            unr_delta = f'<div class="kpi-delta {unr_class}">{unr_arrow} {abs(delta):.1f}pp YoY</div>'
         unr_period = f'<div class="kpi-period">({unr["month_label"]})</div>'
     else:
         unr_value, unr_delta, unr_period = "—", "", '<div class="kpi-period">(unavailable)</div>'

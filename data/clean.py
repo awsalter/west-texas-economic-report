@@ -149,10 +149,19 @@ def latest_unrate_with_yoy(df_unrate: pd.DataFrame, county_name: str) -> dict:
     The FRED LAUS series for these counties are NSA (not seasonally adjusted),
     so YoY uses a same-month-one-year-prior comparison. Matching is by
     month-precision date (to_period("M")) rather than positional indexing,
-    so a gap in the monthly series — e.g., the Oct 2025 FRED outage caused
-    by the BLS appropriations lapse — never silently shifts the comparison
-    window. If the prior-year same month is missing, returns {} so the cell
-    falls back to "—".
+    so a gap in the monthly series never silently shifts the comparison window.
+
+    `yoy_delta_pp` is **None** when the same month one year earlier is absent.
+    FRED publishes Oct 2025 as "." for all three counties (the BLS
+    appropriations lapse), so from the Oct 2026 vintage onward there is no
+    valid year-ago anchor for that month.
+
+    The *level* is still returned in that case. An earlier version returned {}
+    outright, which discarded a perfectly good observation — Lubbock's 3.8%
+    for Oct 2026 — and blanked the whole tile because one derived comparison
+    could not be computed. Substituting a neighbouring month instead would be
+    worse: these series are not seasonally adjusted, so Oct-vs-Sep is not a
+    year-over-year change and must not be presented as one.
     """
     if df_unrate.empty:
         return {}
@@ -162,12 +171,14 @@ def latest_unrate_with_yoy(df_unrate: pd.DataFrame, county_name: str) -> dict:
     latest = sub.iloc[-1]
     target_period = (latest["date"] - pd.DateOffset(years=1)).to_period("M")
     prior_matches = sub[sub["date"].dt.to_period("M") == target_period]
-    if prior_matches.empty:
-        return {}
-    prior = prior_matches.iloc[0]
+
+    delta = None
+    if not prior_matches.empty:
+        delta = float(latest["value"]) - float(prior_matches.iloc[0]["value"])
+
     return {
         "rate": float(latest["value"]),
-        "yoy_delta_pp": float(latest["value"]) - float(prior["value"]),
+        "yoy_delta_pp": delta,
         "month_label": latest["date"].strftime("%b %Y"),
     }
 

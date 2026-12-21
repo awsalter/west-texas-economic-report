@@ -103,6 +103,7 @@ h1, h2, h3, h4 { color: """ + BLACK + """; }
 .kpi-delta { font-size: 0.8rem; margin-top: 0.1rem; }
 .kpi-delta.positive { color: #2E7D32; }
 .kpi-delta.negative { color: """ + SCARLET + """; }
+.kpi-delta.muted { color: #8A8A8A; }
 /* Secondary KPI row — typography matches the primary row; only the
    separator (border-top) distinguishes them. */
 .kpi-row.secondary {
@@ -282,6 +283,7 @@ h1, h2, h3, h4 { color: """ + BLACK + """; }
 .kpi-delta { font-size: 0.8rem; margin-top: 0.1rem; }
 .kpi-delta.positive { color: #2E7D32; }
 .kpi-delta.negative { color: """ + SCARLET + """; }
+.kpi-delta.muted { color: #8A8A8A; }
 .kpi-row.secondary {
     margin-top: 0.9rem;
     padding-top: 0.7rem;
@@ -427,12 +429,18 @@ def _secondary_row_html(secondary):
 
     if unr:
         unr_value = f"{unr['rate']:.1f}%"
-        delta = unr["yoy_delta_pp"]
-        # Arrow tracks rate direction (▲ rose, ▼ fell). Color INVERTED:
-        # rising = red (bad), falling = green (good) — lower-is-better.
-        arrow = "&#9650;" if delta >= 0 else "&#9660;"
-        cls = "negative" if delta >= 0 else "positive"
-        unr_delta = f'<div class="kpi-delta {cls}">{arrow} {abs(delta):.1f}pp YoY</div>'
+        delta = unr.get("yoy_delta_pp")
+        if delta is None:
+            # Year-ago month missing from the source (see latest_unrate_with_yoy).
+            # Show the level and say the comparison is unavailable rather than
+            # blanking a valid reading or comparing against the wrong month.
+            unr_delta = '<div class="kpi-delta muted">YoY n/a</div>'
+        else:
+            # Arrow tracks rate direction (▲ rose, ▼ fell). Color INVERTED:
+            # rising = red (bad), falling = green (good) — lower-is-better.
+            arrow = "&#9650;" if delta >= 0 else "&#9660;"
+            cls = "negative" if delta >= 0 else "positive"
+            unr_delta = f'<div class="kpi-delta {cls}">{arrow} {abs(delta):.1f}pp YoY</div>'
         unr_period = f'<div class="kpi-period">({unr["month_label"]})</div>'
     else:
         unr_value, unr_delta, unr_period = "—", "", '<div class="kpi-period">(unavailable)</div>'
